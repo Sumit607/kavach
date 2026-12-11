@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kavach_bg">#0B1020</color>
+    <color name="kavach_blue">#3D5AFE</color>
+
+    <style name="Theme.Kavach" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/kavach_blue</item>
+        <item name="colorPrimaryVariant">#0031CA</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#2ECC71</item>
+        <item name="android:statusBarColor">@color/kavach_bg</item>
+        <item name="android:navigationBarColor">@color/kavach_bg</item>
+        <item name="android:windowBackground">@color/kavach_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- .NET Framework 4.8 is built into Windows 10/11, so Kavach.exe is a single
+       small file with nothing else to install. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Kavach</AssemblyName>
+    <RootNamespace>Kavach</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>kavach.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Kavach VPN</Product>
+    <Company>Kavach</Company>
+    <Copyright>Kavach VPN</Copyright>
+    <GenerateResourceUsePreserializedResources>false</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.ServiceProcess" />
+    <EmbeddedResource Include="kavach.ico" LogicalName="kavach.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the project build on any OS (used by CI and local checks). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

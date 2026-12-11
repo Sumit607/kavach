@@ -1,0 +1,104 @@
+name: Build & release Kavach apps
+
+# Every push to main builds both apps and publishes release v1.0.<run number>.
+# The permanent links .../releases/latest/download/Kavach.apk and Kavach.exe always
+# point at the newest build, and both apps update themselves from there.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check signing key
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_B64 secret is missing - skipping the Android build. Add it in Settings > Secrets and variables > Actions."
+          fi
+
+      - uses: actions/setup-java@v4
+        if: env.KEYSTORE_B64 != ''
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.KEYSTORE_B64 != ''
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build signed APK
+        if: env.KEYSTORE_B64 != ''
+        working-directory: android
+        env:
+          KAVACH_BUILD: ${{ github.run_number }}
+          KAVACH_KEYSTORE: ${{ runner.temp }}/kavach-release.jks
+          KAVACH_KEYSTORE_PASSWORD: kavach-android
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$KAVACH_KEYSTORE"
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Kavach.apk"
+
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_B64 != ''
+        with:
+          name: android
+          path: Kavach.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Kavach.exe
+        shell: pwsh
+        run: |
+          dotnet build windows/Kavach.csproj -c Release -p:Version=1.0.${{ github.run_number }}
+          Copy-Item windows/bin/Release/net48/Kavach.exe Kavach.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Kavach.exe
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp server/kavach.sh server/azure-setup.sh dist/
+          TAG="v1.0.${{ github.run_number }}"
+          {
+            echo "Kavach VPN $TAG"
+            echo
+            echo "- Windows: Kavach.exe"
+            if [ -f dist/Kavach.apk ]; then echo "- Android: Kavach.apk"; fi
+            echo "- Server: kavach.sh / azure-setup.sh"
+            echo
+            echo "Built from commit ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)"
+          } > notes.md
+          gh release create "$TAG" dist/* --title "Kavach VPN $TAG" --notes-file notes.md --latest
